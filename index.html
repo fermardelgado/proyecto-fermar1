@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaludDomicilio - Sistema de Gestión Clínica</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    
+    <!-- Estilos para sincronización -->
+    <style>
+        .sync-indicator {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 15px;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            z-index: 1000;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s ease;
+        }
+        
+        .sync-indicator.sync-idle {
+            border-color: #28a745;
+            color: #28a745;
+        }
+        
+        .sync-indicator.sync-active {
+            border-color: #007bff;
+            color: #007bff;
+            animation: pulse 2s infinite;
+        }
+        
+        .sync-indicator.sync-error {
+            border-color: #dc3545;
+            color: #dc3545;
+        }
+        
+        .sync-indicator.sync-offline {
+            border-color: #ffc107;
+            color: #ffc107;
+        }
+        
+        .sync-indicator.sync-connecting {
+            border-color: #17a2b8;
+            color: #17a2b8;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .sync-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            z-index: 1001;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            max-width: 350px;
+        }
+        
+        .sync-notification.show {
+            transform: translateX(0);
+        }
+        
+        .sync-notification.success {
+            border-left: 4px solid #28a745;
+            color: #28a745;
+        }
+        
+        .sync-notification.warning {
+            border-left: 4px solid #ffc107;
+            color: #ffc107;
+        }
+        
+        .sync-notification.error {
+            border-left: 4px solid #dc3545;
+            color: #dc3545;
+        }
+        
+        .sync-notification.info {
+            border-left: 4px solid #17a2b8;
+            color: #17a2b8;
+        }
+        
+        .settings-button {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .settings-button:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+        
+        /* Temas */
+        [data-theme="dark"] {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --background-color: #1a1a1a;
+            --surface-color: #2d2d2d;
+            --text-color: #ffffff;
+            --text-secondary: #b0b0b0;
+        }
+        
+        [data-theme="light"] {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --background-color: #ffffff;
+            --surface-color: #f8f9fa;
+            --text-color: #333333;
+            --text-secondary: #666666;
+        }
+        
+        body {
+            background-color: var(--background-color, #ffffff);
+            color: var(--text-color, #333333);
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Login Screen -->
+        <div id="loginScreen" class="screen active">
+            <div class="login-container">
+                <div class="header">
+                    <div class="logo-container">
+                        <img src="https://public.youware.com/image/a3610ac4-a511-48bd-89a6-2aaf0ae07b0e/1pkfsiiopn.jpg" alt="VitalHome" class="main-logo">
+                    </div>
+                    <h1>VitalHome</h1>
+                    <p>Sistema de Gestión Clínica Domiciliaria</p>
+                </div>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="userType">Tipo de Usuario</label>
+                        <select id="userType" required>
+                            <option value="">Seleccionar tipo</option>
+                            <option value="admin">Administrador</option>
+                            <option value="doctor">Médico</option>
+                            <option value="licenciado-enfermeria">Lic. de Enfermería</option>
+                            <option value="tecnico-enfermeria">Téc. Enfermería</option>
+                            <option value="otros">Otros</option>
+                            <option value="directorio">Directorio</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="username">Usuario</label>
+                        <input type="text" id="username" required placeholder="Usuario normal o 'Usuario de Recursos Humanos'">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Contraseña</label>
+                        <input type="password" id="password" required>
+                    </div>
+                    <div class="form-group" style="margin-top: 15px; text-align: center;">
+                        <p style="font-size: 0.85em; color: #666;">
+                            <strong>Usuarios del sistema:</strong> Use las credenciales creadas desde Recursos Humanos<br>
+                            <strong>Acceso administrativo:</strong> Use "Usuario de Recursos Humanos" con cualquier contraseña válida
+                        </p>
+                    </div>
+                    <button type="submit" class="btn-primary">Iniciar Sesión</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Dashboard Screen -->
+        <div id="dashboard" class="screen">
+            <nav class="sidebar">
+                <div class="sidebar-header">
+                    <div class="sidebar-logo">
+                        <img src="rvfbuw9odt.png" alt="VitalHome" class="sidebar-logo-img">
+                        <h3>VitalHome</h3>
+                    </div>
+                </div>
+                <ul class="nav-menu" id="navMenu">
+                    <!-- Dynamic menu based on user type -->
+                </ul>
+                <div class="sidebar-footer">
+                    <button id="logoutBtn" class="btn-secondary logout-btn">
+                        <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+                    </button>
+                </div>
+            </nav>
+
+            <main class="content">
+                <header class="content-header">
+                    <h2 id="contentTitle">Panel Principal</h2>
+                    <div class="user-info">
+                        <!-- 🔔 BOTÓN DE NOTIFICACIONES -->
+                        <button id="notificationBtn" class="notification-btn" onclick="toggleNotificationPanel()" title="Centro de Notificaciones">
+                            <i class="fas fa-bell"></i>
+                            <span class="notification-badge" id="notificationBadge" style="display: none;">0</span>
+                        </button>
+                        
+                        <!-- 🗺️ BOTÓN DE MAPAS (Fase 2) -->
+                        <button id="mapsBtn" class="maps-btn" onclick="toggleMapsTools()" title="Herramientas de Mapas">
+                            <i class="fas fa-map-marked-alt"></i>
+                        </button>
+                        
+                        <span id="userWelcome" style="color: #000000;">Bienvenido</span>
+                        <span id="currentDateTime" style="color: #000000;"></span>
+                    </div>
+                </header>
+
+                <div id="contentArea">
+                    <!-- Dynamic content -->
+                </div>
+            </main>
+        </div>
+
+        <!-- Modal for forms -->
+        <div id="modal" class="modal">
+            <div class="modal-content">
+                <span class="close" id="closeModal">&times;</span>
+                <div id="modalContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Indicador de sincronización -->
+    <div id="syncIndicator" class="sync-indicator">
+        <span class="sync-icon">🔄</span>
+        <span class="sync-text">Iniciando...</span>
+    </div>
+    
+    <!-- Botón de configuración -->
+    <button class="settings-button" onclick="if(window.settingsManager) window.settingsManager.showSettingsPanel()" title="Configuración del Sistema">
+        <i class="fas fa-cog"></i>
+    </button>
+
+    <!-- Sistema de Notificaciones VitalHome -->
+    <link rel="stylesheet" href="css/notifications.css">
+    
+    <!-- Sistema de Google Maps VitalHome (Fase 2) -->
+    <link rel="stylesheet" href="css/google-maps.css">
+    
+    <script src="js/data.js"></script>
+    <script src="js/modules/database-sync.js"></script>
+    <script src="js/modules/db-connector.js"></script>
+    <script src="js/modules/settings.js"></script>
+    <script src="js/enhanced-data.js"></script>
+    
+    <!-- Módulo de Notificaciones (Fase 1) -->
+    <script src="js/modules/notifications.js"></script>
+    
+    <!-- Módulo de Google Maps (Fase 2) -->
+    <script src="js/modules/google-maps.js"></script>
+    
+    <script src="js/app.js"></script>
+    
+    <script>
+        // Inicializar sistema de persistencia
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Iniciando sistema de persistencia avanzada...');
+            
+            // Listener para eventos de sincronización
+            window.addEventListener('syncStatusChanged', function(event) {
+                console.log('📡 Estado de sincronización:', event.detail);
+            });
+            
+            // Listener para actualizaciones de datos
+            window.addEventListener('dataUpdated', function(event) {
+                console.log('📥 Datos actualizados:', event.detail.entity);
+                
+                // Recargar vistas si es necesario
+                if (typeof refreshCurrentView === 'function') {
+                    refreshCurrentView();
+                }
+            });
+            
+            // Configurar tema inicial
+            const savedTheme = localStorage.getItem('systemSettings');
+            if (savedTheme) {
+                try {
+                    const settings = JSON.parse(savedTheme);
+                    if (settings.ui && settings.ui.theme) {
+                        document.documentElement.setAttribute('data-theme', settings.ui.theme);
+                    }
+                } catch (error) {
+                    console.error('Error cargando tema:', error);
+                }
+            }
+            
+            console.log('✅ Sistema de persistencia inicializado');
+        });
+    </script>
+</body>
+</html>
